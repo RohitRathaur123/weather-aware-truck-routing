@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+backend/staticfiles/*
+!backend/staticfiles/.gitkeep
+
+# Node
+frontend/node_modules/
+frontend/dist/
+
+# Local stuff
+.env
+*.log
+.DS_Store
+.idea/
+.vscode/
