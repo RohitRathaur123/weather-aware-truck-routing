@@ -97,13 +97,20 @@ Routes are ranked by:
 1. fewest **No Travel** miles
 2. fewest **Severe** miles
 3. fewest **High** miles
-4. lowest average risk
+4. lowest average risk, where a gap under 0.1 counts as a tie
 5. shortest drive time
 
 The brief's list starts at Severe. I count No Travel miles first because a No Travel stretch is worse
 than Severe; without that, a route through a closure could win just by having fewer Severe miles.
-After that the order is the brief's. When every route is Low the whole way, the fastest route wins and
-the UI says so. If even the best route has Severe or No Travel weather, a warning is shown above the
+After that the order is the brief's.
+
+The 0.1 tie on average risk came out of testing with live weather. Salt Lake City → Seattle gave all
+three routes the same 25 Moderate miles. The 1,033-mile route still had the lowest *average*, simply
+because it spreads those miles over more road, and it beat a route that was over 7 hours faster. The brief
+also asks to balance risk with travel time. So average risks within 0.1 of each other (on the 0–4
+scale) count as equal, and drive time decides. A real difference in average risk still wins.
+
+When every route is Low the whole way, the fastest route wins and the UI says so. If even the best route has Severe or No Travel weather, a warning is shown above the
 route cards.
 
 ### Heatmap
@@ -163,12 +170,13 @@ cd backend
 python manage.py test trips
 ```
 
-There are 43 tests, and none of them need the network. They cover:
+There are 47 tests, and none of them need the network. They cover:
 - the risk table and its edges, and the load rules;
 - polyline decoding (including a real Valhalla shape), ETAs along a route and Open-Meteo parsing
   (units and the hour-ending precipitation);
 - the per-location cache, alternative-route generation and the OSRM fallback;
-- route ranking, including a storm on the fastest route and the same wind with a lighter load;
+- route ranking, including a storm on the fastest route, the same wind with a lighter load and the
+  average-risk tie;
 - the heatmap grid and frames, and API validation and errors;
 - the Swagger page and the OpenAPI schema.
 

@@ -79,37 +79,62 @@ def score_route(checkpoints):
     }
 
 
-def ranking_key(summary):
+# Average risks closer than this (on the 0-4 scale) count as equal. Without it a
+# longer route looks "safer" just because the same bad stretch is averaged over
+# more miles, and it would beat a much faster route with exactly the same exposure.
+AVG_RISK_TIE = 0.1
+SERIOUS_LEVELS = ((risk.NO_TRAVEL, "No Travel"), (risk.SEVERE, "Severe"), (risk.HIGH, "High-risk"))
+
+
+def _serious_miles(summary):
     m = summary["score"]["miles_by_level"]
-    return (m[risk.NO_TRAVEL], m[risk.SEVERE], m[risk.HIGH], summary["score"]["average_risk"], summary["duration_s"])
+    return tuple(m[level] for level, _ in SERIOUS_LEVELS)
+
+
+def rank_routes(summaries):
+    """
+    Fewest No Travel, Severe and High miles first, then lowest average risk, then
+    the shortest drive time. Routes whose average risk is within AVG_RISK_TIE of
+    the safest one in their group are a tie, so drive time decides between them.
+    """
+    remaining = sorted(summaries, key=lambda s: (_serious_miles(s), s["score"]["average_risk"]))
+    ranked = []
+    while remaining:
+        lead = remaining[0]
+        tied = [
+            s for s in remaining
+            if _serious_miles(s) == _serious_miles(lead)
+            and s["score"]["average_risk"] - lead["score"]["average_risk"] < AVG_RISK_TIE
+        ]
+        ranked += sorted(tied, key=lambda s: s["duration_s"])
+        remaining = [s for s in remaining if s not in tied]
+    return ranked
+
+
+def _miles_text(miles):
+    return f"{miles:,.0f}" if miles >= 1 else f"{miles:.1f}"
 
 
 def explain(best, others):
-    """Short, human-readable reasons the best route won."""
-    b = best["score"]["miles_by_level"]
+    """Short, human-readable reasons the best route won, one per other route."""
     if all(r["score"]["worst_level"] == risk.LOW for r in [best, *others]):
         return ["Weather is low risk on every route, so the fastest one wins."]
 
     reasons = []
-    criteria = [
-        (risk.NO_TRAVEL, "No Travel"),
-        (risk.SEVERE, "Severe"),
-        (risk.HIGH, "High-risk"),
-    ]
     for other in others:
-        o = other["score"]["miles_by_level"]
         name = f"Route {other['label']}"
-        for level, word in criteria:
-            if round(o[level]) != round(b[level]):
-                reasons.append(f"{round(o[level] - b[level]):,} fewer {word} miles than {name}")
+        for level, word in SERIOUS_LEVELS:
+            diff = other["score"]["miles_by_level"][level] - best["score"]["miles_by_level"][level]
+            if diff:
+                reasons.append(f"{_miles_text(diff)} fewer {word} miles than {name}")
                 break
         else:
-            diff = other["score"]["average_risk"] - best["score"]["average_risk"]
-            if abs(diff) >= 0.01:
-                reasons.append(f"Lower average risk than {name} ({best['score']['average_risk']:.2f} vs {other['score']['average_risk']:.2f})")
+            ours, theirs = best["score"]["average_risk"], other["score"]["average_risk"]
+            minutes = round((other["duration_s"] - best["duration_s"]) / 60)
+            if theirs - ours >= AVG_RISK_TIE or minutes <= 0:
+                reasons.append(f"Lower average risk than {name} ({ours:.2f} vs {theirs:.2f})")
             else:
-                minutes = round((other["duration_s"] - best["duration_s"]) / 60)
-                reasons.append(f"Same weather risk as {name} but {minutes} min faster")
+                reasons.append(f"About the same weather risk as {name}, and {minutes} min faster")
     return reasons
 
 
@@ -191,7 +216,7 @@ def plan_trip(origin, destination, departure, load_lb, interval_mi):
             "geometry": route_geometry(route),
         })
 
-    ranked = sorted(summaries, key=ranking_key)
+    ranked = rank_routes(summaries)
     for rank, s in enumerate(ranked, start=1):
         s["rank"] = rank
         s["recommended"] = rank == 1

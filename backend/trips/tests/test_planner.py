@@ -104,6 +104,38 @@ class PlannerTests(SimpleTestCase):
         self.assertLessEqual(len(planner.corridor_points(routes)), 300)
 
 
+def summary(label, miles, avg, hours):
+    """A scored route as plan_trip builds it, with just the fields ranking looks at."""
+    worst = max(level for level, m in enumerate(miles) if m > 0)
+    return {"label": label, "duration_s": hours * 3600,
+            "score": {"miles_by_level": miles, "average_risk": avg, "worst_level": worst}}
+
+
+class RankingTests(SimpleTestCase):
+    def test_fewer_high_miles_beat_a_faster_route(self):
+        fast = summary("A", [500, 20, 40, 0, 0], 0.2, 8)
+        slow = summary("B", [540, 20, 0, 0, 0], 0.04, 10)
+        ranked = planner.rank_routes([fast, slow])
+        self.assertEqual([r["label"] for r in ranked], ["B", "A"])
+        self.assertEqual(planner.explain(ranked[0], ranked[1:]), ["40 fewer High-risk miles than Route A"])
+
+    def test_longer_route_does_not_win_on_a_diluted_average(self):
+        # Same 25 Moderate miles on both; the long one only averages them over more road.
+        short = summary("A", [802, 25, 0, 0, 0], 0.030, 14.5)
+        long = summary("C", [1008, 25, 0, 0, 0], 0.024, 22.1)
+        ranked = planner.rank_routes([long, short])
+        self.assertEqual(ranked[0]["label"], "A")
+        self.assertEqual(planner.explain(ranked[0], ranked[1:]),
+                         ["About the same weather risk as Route C, and 456 min faster"])
+
+    def test_a_clearly_lower_average_risk_still_wins(self):
+        fast = summary("A", [100, 300, 0, 0, 0], 0.75, 7)
+        calm = summary("B", [380, 60, 0, 0, 0], 0.14, 8)
+        ranked = planner.rank_routes([fast, calm])
+        self.assertEqual(ranked[0]["label"], "B")
+        self.assertEqual(planner.explain(ranked[0], ranked[1:]), ["Lower average risk than Route A (0.14 vs 0.75)"])
+
+
 class ApiTests(SimpleTestCase):
     def setUp(self):
         self.client = APIClient()
@@ -138,3 +170,7 @@ class ApiTests(SimpleTestCase):
             resp = self.client.post("/api/plan/", self.body(), format="json")
         self.assertEqual(resp.status_code, 502)
         self.assertEqual(resp.json()["detail"], "Routing is down")
+
+    def test_pages_share_their_origin_so_map_tiles_load(self):
+        resp = self.client.get("/api/health/")
+        self.assertEqual(resp["Referrer-Policy"], "strict-origin-when-cross-origin")

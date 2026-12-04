@@ -91,6 +91,11 @@ LOGGING = {
     "root": {"handlers": ["console"], "level": os.environ.get("LOG_LEVEL", "INFO")},
 }
 
+# Browsers then tell other sites which origin a request comes from. OpenStreetMap's
+# tile servers refuse tiles to requests with no Referer at all, and Django's
+# default policy ("same-origin") strips it.
+SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SECURE_CONTENT_TYPE_NOSNIFF = True

@@ -189,8 +189,14 @@ function Trucks({ result, selected, onSelect, hour }) {
 export default function TripMap({ result, selected, onSelect, hour, metric, heatVisible, focus }) {
   return (
     <MapContainer center={US_CENTER} zoom={4} preferCanvas className="map" zoomControl={false}>
-      {/* OpenStreetMap's standard street map: free and needs no API key. */}
-      <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" attribution={ATTRIBUTION} maxZoom={19} />
+      {/* OpenStreetMap's standard street map: free and keyless. Its servers turn away tile
+          requests that don't say which site they come from, so always send our origin. */}
+      <TileLayer
+        url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+        attribution={ATTRIBUTION}
+        maxZoom={19}
+        referrerPolicy="strict-origin-when-cross-origin"
+      />
       <ZoomControl position="topright" />
       {result && (
         <>

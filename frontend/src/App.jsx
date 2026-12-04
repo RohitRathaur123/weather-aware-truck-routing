@@ -96,8 +96,8 @@ export default function App() {
             ))}
             {selectedRoute && <RouteDetails route={selectedRoute} onFocusCheckpoint={setFocus} />}
             <p className="muted small method">
-              Recommendation order: fewest No Travel miles, then Severe, then High, then lowest average risk, then
-              shortest drive time.
+              Recommendation order: fewest No Travel miles, then Severe, then High, then lowest average risk
+              (within 0.1 counts as equal), then shortest drive time.
             </p>
           </section>
         )}
