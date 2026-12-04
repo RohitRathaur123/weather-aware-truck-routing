@@ -7,7 +7,7 @@ import { RISK, formatDuration, formatEta, formatMiles, weatherName } from "../ut
 
 const US_CENTER = [39.5, -98.35];
 const ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>' +
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' +
   ' · Weather <a href="https://open-meteo.com/">Open-Meteo</a> · Routing <a href="https://valhalla.github.io/valhalla/">Valhalla</a>';
 
 const endpointIcon = (text, cls) =>
@@ -80,16 +80,6 @@ const RouteLayers = memo(function RouteLayers({ result, selected, onSelect }) {
     () => Object.fromEntries(result.routes.map((r) => [r.label, r.geometry.map((p) => [p[0], p[1]])])),
     [result]
   );
-  const tagSpots = useMemo(
-    () =>
-      Object.fromEntries(
-        result.routes.map((r) => [
-          r.label,
-          labelPoint(r.geometry, result.routes.filter((o) => o !== r).map((o) => o.geometry)),
-        ])
-      ),
-    [result]
-  );
   const route = result.routes.find((r) => r.label === selected);
   const others = result.routes.filter((r) => r !== route);
   const runs = useMemo(() => (route ? riskRuns(route.geometry, route.score.profile) : []), [route]);
@@ -138,7 +128,28 @@ const RouteLayers = memo(function RouteLayers({ result, selected, onSelect }) {
           ))}
         </>
       )}
+    </>
+  );
+});
 
+/**
+ * Route tags and the Start/End markers. They stay in Leaflet's marker pane, above
+ * the routes pane, so the checkpoint canvas can never draw over them.
+ */
+const RouteMarkers = memo(function RouteMarkers({ result, selected, onSelect }) {
+  const tagSpots = useMemo(
+    () =>
+      Object.fromEntries(
+        result.routes.map((r) => [
+          r.label,
+          labelPoint(r.geometry, result.routes.filter((o) => o !== r).map((o) => o.geometry)),
+        ])
+      ),
+    [result]
+  );
+
+  return (
+    <>
       {result.routes.map((r) => (
         <Marker
           key={`tag-${r.label}`}
@@ -178,12 +189,8 @@ function Trucks({ result, selected, onSelect, hour }) {
 export default function TripMap({ result, selected, onSelect, hour, metric, heatVisible, focus }) {
   return (
     <MapContainer center={US_CENTER} zoom={4} preferCanvas className="map" zoomControl={false}>
-      <TileLayer
-        url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
-        attribution={ATTRIBUTION}
-        subdomains="abcd"
-        maxZoom={19}
-      />
+      {/* OpenStreetMap's standard street map: free and needs no API key. */}
+      <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" attribution={ATTRIBUTION} maxZoom={19} />
       <ZoomControl position="topright" />
       {result && (
         <>
@@ -194,6 +201,7 @@ export default function TripMap({ result, selected, onSelect, hour, metric, heat
           <Pane name="routes" style={{ zIndex: 450 }}>
             <RouteLayers result={result} selected={selected} onSelect={onSelect} />
           </Pane>
+          <RouteMarkers result={result} selected={selected} onSelect={onSelect} />
           <Trucks result={result} selected={selected} onSelect={onSelect} hour={hour} />
         </>
       )}

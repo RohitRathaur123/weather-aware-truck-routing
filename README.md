@@ -25,7 +25,7 @@ rules (adjusted for load weight), and recommends a route.
 | Part | What's used |
 | --- | --- |
 | Frontend | React 18, Vite, Leaflet + react-leaflet, a small custom canvas layer for the heatmap |
-| Backend | Django 5, Django REST Framework, `requests`, WhiteNoise, gunicorn |
+| Backend | Django 5, Django REST Framework, drf-spectacular (Swagger docs), `requests`, WhiteNoise, gunicorn |
 | Routing | [Valhalla](https://valhalla.github.io/valhalla/) public server with `truck` costing (load weight is passed in), with [OSRM](https://project-osrm.org/) as a fallback |
 | Weather | [Open-Meteo](https://open-meteo.com/) hourly forecast (wind, gusts, rain, showers, snowfall, temperature) |
 | Geocoding | [Photon](https://photon.komoot.io/) (OpenStreetMap data) for the place search |
@@ -163,13 +163,14 @@ cd backend
 python manage.py test trips
 ```
 
-There are 41 tests, and none of them need the network. They cover:
+There are 43 tests, and none of them need the network. They cover:
 - the risk table and its edges, and the load rules;
 - polyline decoding (including a real Valhalla shape), ETAs along a route and Open-Meteo parsing
   (units and the hour-ending precipitation);
 - the per-location cache, alternative-route generation and the OSRM fallback;
 - route ranking, including a storm on the fastest route and the same wind with a lighter load;
-- the heatmap grid and frames, and API validation and errors.
+- the heatmap grid and frames, and API validation and errors;
+- the Swagger page and the OpenAPI schema.
 
 ## Deploying
 
@@ -192,6 +193,10 @@ built files with gunicorn.
 | `API_RATE_LIMIT` | `60/min` | Per-IP limit; `/api/plan/` is limited to 20/min |
 
 ## API
+
+All endpoints are documented in one place at **`/api/docs/`** (Swagger UI). "Try it out" there comes with
+a ready Dallas → Denver example. The raw OpenAPI schema is at `/api/schema/`, and the app's side panel
+links to the docs.
 
 `POST /api/plan/`
 
@@ -245,5 +250,5 @@ frontend/
   them is busy, the app shows a readable error instead of failing silently.
 - **Hosting cold start:** the hosted demo runs on a free plan that sleeps when idle, so the first
   request can take about a minute.
-- **Attribution:** weather data is by Open-Meteo.com (CC BY 4.0). Map data is © OpenStreetMap
-  contributors, and tiles are © CARTO.
+- **Attribution:** weather data is by Open-Meteo.com (CC BY 4.0). The street map, map data and tiles are
+  © OpenStreetMap contributors.

@@ -101,6 +101,10 @@ export default function App() {
             </p>
           </section>
         )}
+
+        <footer className="panel-foot">
+          <a href="/api/docs/" target="_blank" rel="noreferrer">API docs (Swagger) ↗</a>
+        </footer>
       </aside>
 
       <main className="map-area">

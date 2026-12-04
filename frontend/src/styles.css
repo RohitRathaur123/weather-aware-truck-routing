@@ -101,6 +101,9 @@ table.checkpoints { width: 100%; border-collapse: collapse; font-size: 13px; }
 .muted { color: var(--muted); }
 .small { font-size: 12px; }
 .method { margin-top: 14px; }
+.panel-foot { margin-top: 22px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 12px; }
+.panel-foot a { color: var(--accent); text-decoration: none; }
+.panel-foot a:hover { text-decoration: underline; }
 
 /* ---------- map ---------- */
 .map-area { position: relative; min-height: 0; }
@@ -160,6 +163,8 @@ table.checkpoints { width: 100%; border-collapse: collapse; font-size: 13px; }
 .route-tag.recommended b { background: var(--accent); }
 
 .leaflet-control-attribution { font-size: 11px; }
+/* Tone the street map down a little so the risk colours drawn on top stand out. */
+.leaflet-tile-pane { filter: saturate(0.55); }
 
 .cp-tip { font-size: 12px; line-height: 1.45; }
 .cp-tip strong { font-size: 13px; }
