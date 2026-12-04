@@ -4,8 +4,8 @@ A React + Django app that helps a truck driver pick the safest of three routes. 
 each point of each route for the time the truck will actually be there, applies the wind, rain and snow
 rules (adjusted for load weight), and recommends a route.
 
-- **Live app:** _add the hosted URL here_
-- **Walkthrough (Loom):** _add the video link here_
+- **Live app:** https://weather-aware-truck-routing-odgn.onrender.com/ (free hosting: the first load can take about a minute while the server wakes up)
+- **Walkthrough (Loom):** https://www.loom.com/share/290426794a1642768a10a5d79cfb763c
 
 ## What it does
 
